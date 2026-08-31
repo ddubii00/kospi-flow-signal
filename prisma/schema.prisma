@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model MarketSnapshot {
+  id                    String   @id @default(cuid())
+  tradeDate             DateTime @db.Date
+  capturedAt            DateTime
+  kospiPrevClose        Float
+  kospiOpen             Float
+  kospiCurrent          Float
+  kospiTurnover         Float
+  personalSpotNet       Float
+  foreignSpotNet        Float
+  institutionSpotNet    Float
+  foreignFuturesNet     Float
+  programNet            Float
+  usdkrwOpen            Float
+  usdkrwCurrent         Float
+  advancers             Int
+  decliners             Int
+  samsungOpen           Float
+  samsungCurrent        Float
+  hynixOpen             Float
+  hynixCurrent          Float
+  dataSource            String
+  createdAt             DateTime @default(now())
+  signals               Signal[]
+
+  @@index([tradeDate, capturedAt])
+}
+
+model Signal {
+  id                    String   @id @default(cuid())
+  tradeDate             DateTime @db.Date
+  snapshotId            String
+  snapshot              MarketSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  modelVersion          String
+  signalTime            String
+  score                 Float
+  preliminarySignal     String
+  confirmedSignal       String?
+  confidence            String
+  confirmationStatus    String
+  reasons               Json
+  parameters            Json
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  dailyResult           DailyResult?
+  notifications         NotificationLog[]
+}
+
+model DailyResult {
+  id            String   @id @default(cuid())
+  tradeDate     DateTime @db.Date @unique
+  signalId      String   @unique
+  signal        Signal   @relation(fields: [signalId], references: [id], onDelete: Cascade)
+  entryTime     DateTime?
+  exitTime      DateTime?
+  entryPrice    Float?
+  exitPrice     Float?
+  returnPct     Float
+  result        String
+  createdAt     DateTime @default(now())
+}
+
+model BacktestResult {
+  id             String   @id @default(cuid())
+  modelVersion   String
+  signalTime     String
+  parameters     Json
+  metrics        Json
+  sampleStart    DateTime @db.Date
+  sampleEnd      DateTime @db.Date
+  createdAt      DateTime @default(now())
+}
+
+model NotificationLog {
+  id             String   @id @default(cuid())
+  tradeDate      DateTime @db.Date
+  notificationType String
+  signalId       String?
+  signal         Signal?  @relation(fields: [signalId], references: [id], onDelete: SetNull)
+  provider       String
+  status         String
+  idempotencyKey String   @unique
+  sentAt         DateTime?
+  errorMessage   String?
+  retryCount     Int      @default(0)
+  createdAt      DateTime @default(now())
+}
+
+model AppSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}
