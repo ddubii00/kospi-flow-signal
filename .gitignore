@@ -6,6 +6,7 @@ node_modules/
 .env.*.local
 !.env.example
 coverage/
+work/
 *.log
 *.tsbuildinfo
 .DS_Store
